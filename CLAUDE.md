@@ -50,6 +50,8 @@ todavía sin recursos implementados.
 
 Notas del proyecto:
 
+- `.env` (raíz, excluido de git) se carga con `spring.config.import=optional:file:.env[.properties]`;
+  `.env.example` es la plantilla versionada. Las variables reales del sistema tienen prioridad.
 - Datasource por variables de entorno `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; por defecto
   `jdbc:postgresql://localhost:5432/spring_api` con `postgres`/`postgres`.
 - `application.properties` se lee en ISO-8859-1: escribir tildes y ñ como escapes Unicode.
