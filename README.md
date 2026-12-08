@@ -13,11 +13,15 @@ API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
 ├── pom.xml
 ├── mvnw, mvnw.cmd, .mvn/wrapper/              # Maven Wrapper
 ├── .env.example                               # plantilla de variables de entorno (.env no se versiona)
+├── docker-compose.yml                         # PostgreSQL 18 + pgAdmin 4, con restart: unless-stopped
+├── pgadmin/servers.json                       # servidor PostgreSQL pre-registrado en pgAdmin
 ├── CLAUDE.md                                  # instrucciones para Claude Code
 ├── README.md
 ├── .claude/skills/spring-boot-best-practices/ # skill de Claude Code usado para generar el proyecto
 ├── src/main/java/com/alexis/course/claude/springboot/springapi/app/
 │   ├── SpringApiApplication.java              # clase principal
+│   ├── config/
+│   │   └── CustomerSeeder.java                # seed de 20 clientes si la tabla está vacía
 │   ├── controllers/
 │   │   └── CustomerController.java            # endpoints REST /api/customers
 │   ├── services/
@@ -96,6 +100,38 @@ indica cada campo que falló con su mensaje:
 }
 ```
 
+## Base de datos con Docker
+
+`docker-compose.yml` levanta PostgreSQL 18 (contenedor `spring-api-postgres`, puerto 5432) con las
+credenciales del `.env` y los datos en el volumen `postgres-data`.
+
+```powershell
+docker compose up -d
+```
+
+- **`restart: unless-stopped`**: el contenedor vuelve a arrancar solo cuando arranca Docker (por ejemplo
+  al reiniciar el equipo), salvo que lo hayas detenido a mano con `docker compose stop`. Para eso
+  Docker Desktop debe iniciarse con Windows (*Settings → General → Start Docker Desktop when you sign in*).
+- Detener sin borrar datos: `docker compose stop` · Volver a levantar: `docker compose start`
+- Borrar contenedor **y datos**: `docker compose down -v`
+- Consola SQL: `docker exec -it spring-api-postgres psql -U postgres -d spring_api`
+
+### pgAdmin
+
+El mismo `docker compose up -d` levanta **pgAdmin 4** (contenedor `spring-api-pgadmin`, también con
+`restart: unless-stopped`) en http://localhost:5050.
+
+- Login: `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` del `.env` (por defecto `admin@example.com` / `postgres`).
+- El servidor **spring-api-postgres** ya aparece registrado (desde `pgadmin/servers.json`); al abrirlo
+  pide la contraseña de PostgreSQL (`DB_PASSWORD`). Dentro de pgAdmin el host es `postgres`, no `localhost`.
+- La tabla está en *spring-api-postgres → Databases → spring_api → Schemas → public → Tables → customers*.
+
+### Seed de clientes
+
+Al arrancar la API, `config/CustomerSeeder` crea **20 clientes de ejemplo** si la tabla `customers`
+está vacía (si ya tiene datos no hace nada). Se crean a través del servicio, así que respetan las
+mismas reglas que la API. Se desactiva con `SEED_ENABLED=false` en el `.env`.
+
 ## Configuración
 
 La conexión a PostgreSQL se toma de variables de entorno, que pueden definirse en un archivo `.env`
@@ -110,12 +146,16 @@ Copy-Item .env.example .env
 | `DB_URL` | `jdbc:postgresql://localhost:5432/spring_api` |
 | `DB_USERNAME` | `postgres` |
 | `DB_PASSWORD` | `postgres` |
+| `DB_NAME` | `spring_api` (solo lo usa `docker-compose.yml`) |
+| `SEED_ENABLED` | `true` |
+| `PGADMIN_EMAIL` | `admin@example.com` (solo `docker-compose.yml`) |
+| `PGADMIN_PASSWORD` | `postgres` (solo `docker-compose.yml`) |
 
 Hibernate crea o actualiza las tablas al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
 
 ## Ejecutar
 
-Requiere Java 25 y una base de datos PostgreSQL `spring_api` accesible.
+Requiere Java 25 y PostgreSQL accesible (con Docker: `docker compose up -d`).
 
 ```powershell
 .\mvnw.cmd -DskipTests spring-boot:run

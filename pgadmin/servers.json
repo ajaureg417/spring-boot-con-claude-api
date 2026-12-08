@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "spring-api-postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "spring_api",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

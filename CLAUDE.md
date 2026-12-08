@@ -47,8 +47,12 @@ con el CRUD REST de clientes (`Customer`) implementado.
 3-spring-api/
 ├── pom.xml
 ├── mvnw, mvnw.cmd, .mvn/wrapper/           # Maven Wrapper (usar siempre en lugar de mvn)
+├── docker-compose.yml                      # postgres:18-alpine "spring-api-postgres" + dpage/pgadmin4 "spring-api-pgadmin" (:5050), restart: unless-stopped
+├── pgadmin/servers.json                    # servidor pre-registrado en pgAdmin (host "postgres")
 ├── src/main/java/com/alexis/course/claude/springboot/springapi/app/
 │   ├── SpringApiApplication.java
+│   ├── config/
+│   │   └── CustomerSeeder.java             # ApplicationRunner: 20 clientes vía CustomerService si la tabla está vacía (app.seed.enabled / SEED_ENABLED)
 │   ├── controllers/
 │   │   └── CustomerController.java         # /api/customers: GET, GET /{id}, GET /email/{email}, POST (201), PUT /{id}, DELETE /{id} (204)
 │   ├── services/
@@ -80,6 +84,10 @@ Notas del proyecto:
   `.env.example` es la plantilla versionada. Las variables reales del sistema tienen prioridad.
 - Datasource por variables de entorno `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; por defecto
   `jdbc:postgresql://localhost:5432/spring_api` con `postgres`/`postgres`.
+- PostgreSQL corre en Docker: `docker compose up -d` (usa `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` del `.env`).
+  pgAdmin en http://localhost:5050 con `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` del `.env`.
+  Docker Desktop está instalado por usuario: si `docker` no está en el PATH de la sesión, usar
+  `C:\Users\Aorus\AppData\Local\Programs\DockerDesktop\resources\bin`.
 - `application.properties` se lee en ISO-8859-1: escribir tildes y ñ como escapes Unicode.
 
-Compilar: `.\mvnw.cmd -q -DskipTests compile` · Tests: `.\mvnw.cmd test` (requiere PostgreSQL).
+Compilar: `.\mvnw.cmd -q -DskipTests compile` · Tests: `.\mvnw.cmd test` (requiere PostgreSQL levantado con Docker).
