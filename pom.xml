@@ -15,6 +15,8 @@
 	<description>3-spring-api - Spring Boot API</description>
 	<properties>
 		<java.version>25</java.version>
+		<poi.version>6.0.0</poi.version>
+		<openpdf.version>4.0.0</openpdf.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -37,6 +39,18 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.2.1</version>
+		</dependency>
+		<!-- Exportación del detalle de cliente a Excel (.xlsx) -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>${poi.version}</version>
+		</dependency>
+		<!-- Exportación del detalle de cliente a PDF -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>${openpdf.version}</version>
 		</dependency>
 
 		<dependency>

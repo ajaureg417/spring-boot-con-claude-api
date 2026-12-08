@@ -4,7 +4,8 @@ API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
 
 - **Spring Boot** 4.2.0 · **Java** 25 · **Maven** (con Maven Wrapper)
 - **Package base:** `com.alexis.course.claude.springboot.springapi.app`
-- **Dependencias:** web, validation, springdoc-openapi (Swagger UI), devtools, actuator, data-jpa, postgresql
+- **Dependencias:** web, validation, springdoc-openapi (Swagger UI), devtools, actuator, data-jpa, postgresql,
+  Apache POI (Excel) y OpenPDF (PDF)
 
 ## Estructura del repositorio
 
@@ -24,6 +25,12 @@ API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
 │   │   └── CustomerSeeder.java                # seed de 20 clientes si la tabla está vacía
 │   ├── controllers/
 │   │   └── CustomerController.java            # endpoints REST /api/customers
+│   ├── converters/
+│   │   ├── ExportMediaTypes.java              # media types CSV y XLSX
+│   │   ├── CustomerExportConverter.java       # base: detalle o lista, campos y Content-Disposition
+│   │   ├── CustomerCsvConverter.java          # text/csv
+│   │   ├── CustomerExcelConverter.java        # .xlsx (Apache POI)
+│   │   └── CustomerPdfConverter.java          # application/pdf (OpenPDF)
 │   ├── services/
 │   │   ├── CustomerService.java               # contrato del servicio
 │   │   └── CustomerServiceImpl.java           # lógica de negocio y transacciones
@@ -44,6 +51,7 @@ API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
 └── src/test/java/com/alexis/course/claude/springboot/springapi/app/
     ├── SpringApiApplicationTests.java         # contextLoads (requiere PostgreSQL)
     ├── controllers/CustomerControllerTests.java
+    ├── controllers/CustomerExportTests.java   # JSON, CSV, Excel y PDF (lista y detalle)
     └── exceptions/GlobalExceptionHandlerTests.java
 ```
 
@@ -64,9 +72,9 @@ API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
 
 | Método | Ruta | Respuesta |
 |---|---|---|
-| `GET` | `/api/customers` | 200 lista de clientes |
-| `GET` | `/api/customers/{id}` | 200 · 404 si no existe |
-| `GET` | `/api/customers/email/{email}` | 200 · 404 si no existe |
+| `GET` | `/api/customers` | 200 lista en JSON, CSV, Excel o PDF (ver abajo) |
+| `GET` | `/api/customers/{id}` | 200 en JSON, CSV, Excel o PDF (ver abajo) · 404 si no existe |
+| `GET` | `/api/customers/email/{email}` | 200 en JSON, CSV, Excel o PDF · 404 si no existe |
 | `POST` | `/api/customers` | 201 + `Location` · 400 validación · 409 email en uso |
 | `PUT` | `/api/customers/{id}` | 200 · 400 · 404 · 409 |
 | `DELETE` | `/api/customers/{id}` | 204 · 404 |
@@ -82,6 +90,36 @@ Ejemplo de cuerpo para `POST` / `PUT`:
   "address": "Calle 1"
 }
 ```
+
+### Formatos de exportación (content negotiation)
+
+La lista (`GET /api/customers`) y el detalle (`GET /api/customers/{id}` y `/email/{email}`) responden en
+el formato que pida el cliente, con la cabecera `Accept` o con el parámetro `?format=`. Sin indicar
+nada responden JSON.
+
+| Formato | `Accept` | `?format=` | Lista | Detalle |
+|---|---|---|---|---|
+| JSON (por defecto) | `application/json` | `json` | arreglo JSON | objeto JSON |
+| CSV | `text/csv` | `csv` | descarga `clientes.csv`, una fila por cliente | descarga `cliente-{id}.csv` |
+| Excel | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | `xlsx` | descarga `clientes.xlsx` con autofiltro y cabecera fija | descarga `cliente-{id}.xlsx` (Campo / Valor) |
+| PDF | `application/pdf` | `pdf` | `clientes.pdf` A4 horizontal, paginado | ficha A4 `cliente-{id}.pdf` |
+
+- El CSV va en UTF-8 con BOM y separador coma.
+- Todos los formatos se envían como descarga (`Content-Disposition: attachment`) con su nombre de archivo.
+  Así Swagger UI los trata como archivo binario y muestra **Download file**; con `inline` Swagger leía el
+  PDF como texto y el archivo descargado (`response_....txt`) quedaba dañado.
+- El PDF de la lista repite la cabecera de la tabla en cada página y numera las páginas.
+
+```powershell
+Invoke-WebRequest http://localhost:8080/api/customers -Headers @{ Accept = 'application/pdf' } -OutFile clientes.pdf
+```
+
+O desde el navegador (se descarga el archivo): http://localhost:8080/api/customers?format=pdf ·
+http://localhost:8080/api/customers/1?format=pdf
+
+Si el cliente no existe se responde 404 en JSON (`application/problem+json`) aunque se haya pedido otro
+formato; un formato no soportado (p. ej. `application/xml`) responde 406. Los conversores están en
+`converters/` (Apache POI para Excel, OpenPDF para PDF).
 
 ### Errores
 
@@ -170,7 +208,7 @@ Requiere Java 25 y PostgreSQL accesible (con Docker: `docker compose up -d`).
 Tests del controller y del manejo de errores (no necesitan base de datos):
 
 ```powershell
-.\mvnw.cmd test "-Dtest=CustomerControllerTests,GlobalExceptionHandlerTests"
+.\mvnw.cmd test "-Dtest=CustomerControllerTests,CustomerExportTests,GlobalExceptionHandlerTests"
 ```
 
 Todos los tests (`SpringApiApplicationTests` requiere PostgreSQL):

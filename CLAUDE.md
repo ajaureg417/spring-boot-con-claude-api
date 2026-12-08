@@ -41,7 +41,7 @@ con el CRUD REST de clientes (`Customer`) implementado.
 
 - `groupId`: `com.alexis.course.claude.springboot` · `artifactId`: `3-spring-api`
 - Package base: `com.alexis.course.claude.springboot.springapi.app` (clase principal `SpringApiApplication`)
-- Dependencias: web, validation, springdoc-openapi, devtools, actuator, data-jpa, postgresql
+- Dependencias: web, validation, springdoc-openapi, devtools, actuator, data-jpa, postgresql, poi-ooxml, openpdf
 
 ```
 3-spring-api/
@@ -55,6 +55,12 @@ con el CRUD REST de clientes (`Customer`) implementado.
 │   │   └── CustomerSeeder.java             # ApplicationRunner: 20 clientes vía CustomerService si la tabla está vacía (app.seed.enabled / SEED_ENABLED)
 │   ├── controllers/
 │   │   └── CustomerController.java         # /api/customers: GET, GET /{id}, GET /email/{email}, POST (201), PUT /{id}, DELETE /{id} (204)
+│   ├── converters/                         # AbstractSmartHttpMessageConverter de solo escritura: CustomerDto y List<CustomerDto>
+│   │   ├── ExportMediaTypes.java           # TEXT_CSV, XLSX
+│   │   ├── CustomerExportConverter.java    # base: canWrite por tipo genérico, writeOne/writeList, LABELS/values(), cliente-{id}.{ext} o clientes.{ext}
+│   │   ├── CustomerCsvConverter.java       # text/csv, UTF-8 con BOM, attachment
+│   │   ├── CustomerExcelConverter.java     # xlsx con Apache POI, attachment (lista: autofiltro y cabecera fija)
+│   │   └── CustomerPdfConverter.java       # PDF minimalista con OpenPDF 4 (org.openpdf.text), attachment (con inline Swagger UI lo corrompe); lista A4 horizontal paginada
 │   ├── services/
 │   │   ├── CustomerService.java            # contrato: findAll, findById, findByEmail, create, update, delete
 │   │   └── CustomerServiceImpl.java        # @Transactional; email único -> DuplicateResourceException (409)
@@ -75,6 +81,7 @@ con el CRUD REST de clientes (`Customer`) implementado.
 └── src/test/java/.../springapi/app/
     ├── SpringApiApplicationTests.java      # contextLoads (requiere BD)
     ├── controllers/CustomerControllerTests.java     # MockMvc standalone + servicio mock, sin BD
+    ├── controllers/CustomerExportTests.java         # content negotiation JSON/CSV/XLSX/PDF de lista y detalle, sin BD
     └── exceptions/GlobalExceptionHandlerTests.java  # MockMvc standalone, sin BD
 ```
 
@@ -88,6 +95,13 @@ Notas del proyecto:
   pgAdmin en http://localhost:5050 con `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` del `.env`.
   Docker Desktop está instalado por usuario: si `docker` no está en el PATH de la sesión, usar
   `C:\Users\Aorus\AppData\Local\Programs\DockerDesktop\resources\bin`.
+- Content negotiation: la lista `GET /api/customers` y el detalle `GET /api/customers/{id}` declaran
+  `produces` JSON (primero = por defecto), CSV, XLSX y PDF; también aceptan `?format=json|csv|xlsx|pdf`
+  (`spring.mvc.contentnegotiation.*`). `/email/{email}` no declara `produces`, así que también exporta.
+  Los conversores son `@Component` y Spring Boot los registra solos. Un 404 sigue saliendo como problem+json.
+- En tests standalone (`MockMvcBuilders.standaloneSetup`) los conversores se pasan con
+  `setMessageConverters(new JacksonJsonHttpMessageConverter(), ...)` (Spring 7 no tiene `setCustomMessageConverters`).
+- Dependencias extra en el pom: `poi-ooxml` y `openpdf` (versiones en `<properties>`).
 - `application.properties` se lee en ISO-8859-1: escribir tildes y ñ como escapes Unicode.
 
 Compilar: `.\mvnw.cmd -q -DskipTests compile` · Tests: `.\mvnw.cmd test` (requiere PostgreSQL levantado con Docker).
