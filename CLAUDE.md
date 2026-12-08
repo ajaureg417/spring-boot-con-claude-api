@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+## Available skills
+
+| Skill | Ubicación | Propósito |
+|---|---|---|
+| `spring-boot-best-practices` | `.claude/skills/spring-boot-best-practices/` (junction al original en `../2-spring-di`) | Crea proyectos Spring Boot desde start.spring.io (Maven, Java 25, Boot 4.1.2+, `application.properties`, Maven Wrapper) con capas controllers / services (interface + impl) / repositories / models, DTOs record y Mapper; agrega JPA + PostgreSQL y vistas Thymeleaf + Tailwind solo bajo demanda. |
+
+## Skill trigger rules
+
+Usa `spring-boot-best-practices` cuando el usuario:
+
+- pida crear una API básica o un proyecto **Spring Boot**;
+- pida crear un monolito **Spring Web** / Spring MVC con vistas (Thymeleaf);
+- pida crear, agregar o modificar un **entity, DTO, mapper, repository, service o controller** de Spring;
+- pida agregar **JPA, Hibernate o PostgreSQL** (u otra dependencia de Initializr) a un proyecto Spring.
+
+Reglas clave del skill:
+
+- Ejecutar la app localmente con `./mvnw -DskipTests spring-boot:run` (Windows: `.\mvnw.cmd -DskipTests spring-boot:run`).
+- Con JPA en el classpath, la app y el test `contextLoads` necesitan PostgreSQL accesible.
+
+## Estructura del proyecto
+
+Esqueleto Spring Boot generado con el skill (Spring Boot 4.2.0, Java 25, Maven) **con JPA + PostgreSQL**,
+todavía sin recursos implementados.
+
+- `groupId`: `com.alexis.course.claude.springboot` · `artifactId`: `3-spring-api`
+- Package base: `com.alexis.course.claude.springboot.springapi.app` (clase principal `SpringApiApplication`)
+- Dependencias: web, validation, springdoc-openapi, devtools, actuator, data-jpa, postgresql
+
+```
+3-spring-api/
+├── pom.xml
+├── mvnw, mvnw.cmd, .mvn/wrapper/           # Maven Wrapper (usar siempre en lugar de mvn)
+├── src/main/java/com/alexis/course/claude/springboot/springapi/app/
+│   ├── SpringApiApplication.java
+│   ├── controllers/                        # vacío
+│   ├── services/                           # vacío
+│   ├── repositories/                       # vacío
+│   ├── models/                             # vacío
+│   ├── dto/                                # vacío
+│   ├── mappers/                            # vacío
+│   └── exceptions/                         # vacío
+├── src/main/resources/
+│   └── application.properties              # Swagger UI, Actuator, datasource PostgreSQL y JPA
+└── src/test/java/.../springapi/app/
+    └── SpringApiApplicationTests.java      # contextLoads (requiere BD)
+```
+
+Notas del proyecto:
+
+- Datasource por variables de entorno `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; por defecto
+  `jdbc:postgresql://localhost:5432/spring_api` con `postgres`/`postgres`.
+- `application.properties` se lee en ISO-8859-1: escribir tildes y ñ como escapes Unicode.
+
+Compilar: `.\mvnw.cmd -q -DskipTests compile` · Tests: `.\mvnw.cmd test` (requiere PostgreSQL).

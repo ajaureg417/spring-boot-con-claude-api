@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: web-monolith-tasks-thymeleaf
+expected_outcome: |
+  Proyecto tareas-web con Thymeleaf, sin JPA. Plantillas layouts/base.html, fragments/header.html y
+  fragments/footer.html con header/main/footer semánticos, navbar, contenido centrado y Tailwind CSS. Vistas
+  de listado y formulario; controller de vistas que usa la interface del servicio y DTOs records. Compila.

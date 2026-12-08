@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: add-customer-jpa-entity
+expected_outcome: |
+  Se agregan spring-boot-starter-data-jpa y postgresql al pom existente; application.properties con
+  datasource PostgreSQL. Customer es @Entity, CustomerRepository extiende JpaRepository, CustomerDto es un
+  record sin password ni createdAt/updatedAt; el password se pide al crear con un record
+  CustomerRegistrationDto que recibe el POST. CustomerMapper convierte en ambos sentidos, CustomerService
+  interface + CustomerServiceImpl, CustomerController REST con @Valid. Compila.
+context:
+  scaffold_script: place-files.sh

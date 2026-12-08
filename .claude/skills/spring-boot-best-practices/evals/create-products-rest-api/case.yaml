@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: create-products-rest-api
+expected_outcome: |
+  Proyecto Maven inventario-api generado desde start.spring.io con Java 25 y Spring Boot >= 4.1.2,
+  application.properties, packaging jar y Maven Wrapper; groupId com.alexis.course.claude.springboot y
+  package com.alexis.course.claude.springboot.inventarioapi.app. Dependencias web, validation, springdoc,
+  devtools y actuator, sin JPA ni PostgreSQL. Recurso Product con DTO record, Mapper, service interface +
+  impl, repository y RestController que solo usa DTOs. Compila.
