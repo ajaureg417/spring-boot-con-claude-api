@@ -4,7 +4,7 @@
 
 | Skill | Ubicación | Propósito |
 |---|---|---|
-| `spring-boot-best-practices` | `.claude/skills/spring-boot-best-practices/` (junction al original en `../2-spring-di`) | Crea proyectos Spring Boot desde start.spring.io (Maven, Java 25, Boot 4.1.2+, `application.properties`, Maven Wrapper) con capas controllers / services (interface + impl) / repositories / models, DTOs record y Mapper; agrega JPA + PostgreSQL y vistas Thymeleaf + Tailwind solo bajo demanda. |
+| `spring-boot-best-practices` | `.claude/skills/spring-boot-best-practices/` (en disco es un junction al original de `../2-spring-di`; en git se versiona como copia) | Crea proyectos Spring Boot desde start.spring.io (Maven, Java 25, Boot 4.1.2+, `application.properties`, Maven Wrapper) con capas controllers / services (interface + impl) / repositories / models, DTOs record y Mapper; agrega JPA + PostgreSQL y vistas Thymeleaf + Tailwind solo bajo demanda. |
 
 ## Skill trigger rules
 
@@ -13,17 +13,31 @@ Usa `spring-boot-best-practices` cuando el usuario:
 - pida crear una API básica o un proyecto **Spring Boot**;
 - pida crear un monolito **Spring Web** / Spring MVC con vistas (Thymeleaf);
 - pida crear, agregar o modificar un **entity, DTO, mapper, repository, service o controller** de Spring;
-- pida agregar **JPA, Hibernate o PostgreSQL** (u otra dependencia de Initializr) a un proyecto Spring.
+- pida agregar **JPA, Hibernate o PostgreSQL** (u otra dependencia de Initializr) a un proyecto Spring;
+- pida **añadir, quitar o renombrar un campo** de un recurso existente (hay que propagarlo por entity → DTO → mapper);
+- pida agregar **validaciones** al DTO o **manejo de errores** (`exceptions/`, `GlobalExceptionHandler`).
+
+Ejemplos de peticiones que lo activan: "crea la entity Product con su repositorio", "continúa con el
+service", "crea el controlador REST para order", "agrega el campo birthDate a Customer".
+
+Invoca el skill **antes** de escribir código de capas y lee `references/layers.md` del skill para usar sus
+plantillas. No hace falta para cambios que no tocan las capas (README, `.env`, `.gitignore`, git).
 
 Reglas clave del skill:
 
+- Capas: el controller solo usa la *interface* del servicio y DTOs; nunca inyecta repositorios ni devuelve entidades.
+- Servicios siempre como interface + `Impl`, con `@Transactional(readOnly = true)` en la clase y `@Transactional` en escrituras.
+- DTOs como `record`, uno solo para request y response, sin `password` ni fechas de auditoría (`createdAt`/`updatedAt`).
+- Mapper `@Component` escrito a mano (`toDto`, `toEntity`, `updateEntity`); inyección siempre por constructor.
+- Nombres en camelCase con la segunda palabra en mayúscula (`lastName`, `createdAt`, `updatedAt`).
+- Verificar con `.\mvnw.cmd -q -DskipTests compile` después de cada cambio.
 - Ejecutar la app localmente con `./mvnw -DskipTests spring-boot:run` (Windows: `.\mvnw.cmd -DskipTests spring-boot:run`).
 - Con JPA en el classpath, la app y el test `contextLoads` necesitan PostgreSQL accesible.
 
 ## Estructura del proyecto
 
-Esqueleto Spring Boot generado con el skill (Spring Boot 4.2.0, Java 25, Maven) **con JPA + PostgreSQL**,
-todavía sin recursos implementados.
+Proyecto Spring Boot generado con el skill (Spring Boot 4.2.0, Java 25, Maven) **con JPA + PostgreSQL**,
+con el CRUD REST de clientes (`Customer`) implementado.
 
 - `groupId`: `com.alexis.course.claude.springboot` · `artifactId`: `3-spring-api`
 - Package base: `com.alexis.course.claude.springboot.springapi.app` (clase principal `SpringApiApplication`)
