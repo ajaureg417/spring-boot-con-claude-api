@@ -35,17 +35,29 @@ todavía sin recursos implementados.
 ├── mvnw, mvnw.cmd, .mvn/wrapper/           # Maven Wrapper (usar siempre en lugar de mvn)
 ├── src/main/java/com/alexis/course/claude/springboot/springapi/app/
 │   ├── SpringApiApplication.java
-│   ├── controllers/                        # vacío
-│   ├── services/                           # vacío
-│   ├── repositories/                       # vacío
-│   ├── models/                             # vacío
-│   ├── dto/                                # vacío
-│   ├── mappers/                            # vacío
-│   └── exceptions/                         # vacío
+│   ├── controllers/
+│   │   └── CustomerController.java         # /api/customers: GET, GET /{id}, GET /email/{email}, POST (201), PUT /{id}, DELETE /{id} (204)
+│   ├── services/
+│   │   ├── CustomerService.java            # contrato: findAll, findById, findByEmail, create, update, delete
+│   │   └── CustomerServiceImpl.java        # @Transactional; email único -> DuplicateResourceException (409)
+│   ├── repositories/
+│   │   └── CustomerRepository.java         # JpaRepository<Customer, Long>: findByEmail, existsByEmail
+│   ├── models/
+│   │   └── Customer.java                   # @Entity "customers": name, lastName, email (único), phone, address, createdAt/updatedAt (LocalDate)
+│   ├── dto/
+│   │   └── CustomerDto.java                # record request/response, sin createdAt/updatedAt
+│   ├── mappers/
+│   │   └── CustomerMapper.java             # toDto, toEntity, updateEntity
+│   └── exceptions/
+│       ├── ResourceNotFoundException.java  # 404
+│       ├── DuplicateResourceException.java # 409
+│       └── GlobalExceptionHandler.java     # ProblemDetail: 404, 409 (servicio y unique de BD), 400 validación ("errors": campo -> mensaje) y JSON mal formado
 ├── src/main/resources/
 │   └── application.properties              # Swagger UI, Actuator, datasource PostgreSQL y JPA
 └── src/test/java/.../springapi/app/
-    └── SpringApiApplicationTests.java      # contextLoads (requiere BD)
+    ├── SpringApiApplicationTests.java      # contextLoads (requiere BD)
+    ├── controllers/CustomerControllerTests.java     # MockMvc standalone + servicio mock, sin BD
+    └── exceptions/GlobalExceptionHandlerTests.java  # MockMvc standalone, sin BD
 ```
 
 Notas del proyecto:

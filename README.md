@@ -1,0 +1,140 @@
+# 3-spring-api
+
+API REST de clientes con Spring Boot, Spring Data JPA y PostgreSQL.
+
+- **Spring Boot** 4.2.0 · **Java** 25 · **Maven** (con Maven Wrapper)
+- **Package base:** `com.alexis.course.claude.springboot.springapi.app`
+- **Dependencias:** web, validation, springdoc-openapi (Swagger UI), devtools, actuator, data-jpa, postgresql
+
+## Estructura del repositorio
+
+```
+3-spring-api/
+├── pom.xml
+├── mvnw, mvnw.cmd, .mvn/wrapper/              # Maven Wrapper
+├── .env.example                               # plantilla de variables de entorno (.env no se versiona)
+├── CLAUDE.md                                  # instrucciones para Claude Code
+├── README.md
+├── .claude/skills/spring-boot-best-practices/ # skill de Claude Code usado para generar el proyecto
+├── src/main/java/com/alexis/course/claude/springboot/springapi/app/
+│   ├── SpringApiApplication.java              # clase principal
+│   ├── controllers/
+│   │   └── CustomerController.java            # endpoints REST /api/customers
+│   ├── services/
+│   │   ├── CustomerService.java               # contrato del servicio
+│   │   └── CustomerServiceImpl.java           # lógica de negocio y transacciones
+│   ├── repositories/
+│   │   └── CustomerRepository.java            # JpaRepository: findByEmail, existsByEmail
+│   ├── models/
+│   │   └── Customer.java                      # entity JPA (tabla customers)
+│   ├── dto/
+│   │   └── CustomerDto.java                   # record de entrada/salida con validaciones
+│   ├── mappers/
+│   │   └── CustomerMapper.java                # conversión entity <-> DTO
+│   └── exceptions/
+│       ├── ResourceNotFoundException.java     # 404
+│       ├── DuplicateResourceException.java    # 409
+│       └── GlobalExceptionHandler.java        # @RestControllerAdvice: errores en JSON
+├── src/main/resources/
+│   └── application.properties                 # Swagger, Actuator, datasource y JPA
+└── src/test/java/com/alexis/course/claude/springboot/springapi/app/
+    ├── SpringApiApplicationTests.java         # contextLoads (requiere PostgreSQL)
+    ├── controllers/CustomerControllerTests.java
+    └── exceptions/GlobalExceptionHandlerTests.java
+```
+
+## Modelo `Customer`
+
+| Campo | Columna | Reglas |
+|---|---|---|
+| `id` | `id` | clave primaria autoincremental |
+| `name` | `name` | obligatorio, máx. 80 |
+| `lastName` | `last_name` | obligatorio, máx. 80 |
+| `email` | `email` | obligatorio, único, formato email, máx. 160 |
+| `phone` | `phone` | opcional, máx. 20, solo números, espacios, `+`, `-` y paréntesis |
+| `address` | `address` | opcional, máx. 200 |
+| `createdAt` | `created_at` | `LocalDate`, se asigna al crear (no se expone en la API) |
+| `updatedAt` | `updated_at` | `LocalDate`, se actualiza al editar (no se expone en la API) |
+
+## Endpoints
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/api/customers` | 200 lista de clientes |
+| `GET` | `/api/customers/{id}` | 200 · 404 si no existe |
+| `GET` | `/api/customers/email/{email}` | 200 · 404 si no existe |
+| `POST` | `/api/customers` | 201 + `Location` · 400 validación · 409 email en uso |
+| `PUT` | `/api/customers/{id}` | 200 · 400 · 404 · 409 |
+| `DELETE` | `/api/customers/{id}` | 204 · 404 |
+
+Ejemplo de cuerpo para `POST` / `PUT`:
+
+```json
+{
+  "name": "Ana",
+  "lastName": "Pérez",
+  "email": "ana@mail.com",
+  "phone": "+56 9 1234 5678",
+  "address": "Calle 1"
+}
+```
+
+### Errores
+
+Los errores se devuelven como `application/problem+json`. En los errores de validación, `errors`
+indica cada campo que falló con su mensaje:
+
+```json
+{
+  "title": "Error de validación",
+  "status": 400,
+  "detail": "Hay campos con errores de validación",
+  "errors": {
+    "name": "El nombre es obligatorio",
+    "email": "El email no tiene un formato válido"
+  }
+}
+```
+
+## Configuración
+
+La conexión a PostgreSQL se toma de variables de entorno, que pueden definirse en un archivo `.env`
+en la raíz del proyecto (se carga con `spring.config.import` y está excluido de git):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+| Variable | Valor por defecto |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/spring_api` |
+| `DB_USERNAME` | `postgres` |
+| `DB_PASSWORD` | `postgres` |
+
+Hibernate crea o actualiza las tablas al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
+
+## Ejecutar
+
+Requiere Java 25 y una base de datos PostgreSQL `spring_api` accesible.
+
+```powershell
+.\mvnw.cmd -DskipTests spring-boot:run
+```
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI: http://localhost:8080/v3/api-docs
+- Health: http://localhost:8080/actuator/health
+
+## Tests
+
+Tests del controller y del manejo de errores (no necesitan base de datos):
+
+```powershell
+.\mvnw.cmd test "-Dtest=CustomerControllerTests,GlobalExceptionHandlerTests"
+```
+
+Todos los tests (`SpringApiApplicationTests` requiere PostgreSQL):
+
+```powershell
+.\mvnw.cmd test
+```
