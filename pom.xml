@@ -120,9 +120,24 @@
 
 	<build>
 		<plugins>
+			<!--
+				Zona horaria fija con el nombre canónico America/Argentina/Buenos_Aires. Sin esto, Java en
+				Windows con "Argentina Standard Time" usa el alias antiguo America/Buenos_Aires, el driver JDBC
+				lo envía a PostgreSQL y la imagen postgres:18 lo rechaza: FATAL invalid value for parameter "TimeZone".
+			-->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<jvmArguments>-Duser.timezone=America/Argentina/Buenos_Aires</jvmArguments>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-Duser.timezone=America/Argentina/Buenos_Aires</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
