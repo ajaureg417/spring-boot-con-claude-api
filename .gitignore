@@ -32,7 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 
-### Environment ###
+### Variables de entorno ###
 .env
 .env.*
 !.env.example
