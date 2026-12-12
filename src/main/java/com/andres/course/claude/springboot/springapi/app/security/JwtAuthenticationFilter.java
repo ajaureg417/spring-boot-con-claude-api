@@ -9,6 +9,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,12 +18,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Lee el JWT de la cookie HttpOnly access_token y, si es válido, autentica la petición.
  *
- * Es stateless: el email y el rol salen del token, sin consultar la base de datos.
+ * Es stateless: el email, el rol y los permisos salen del token, sin consultar la base de datos.
  * Si el token falta, es inválido o expiró, NO corta la petición: sigue sin autenticar.
  * Así las rutas públicas (login, refresh) funcionan aunque llegue una cookie vencida,
  * y en las protegidas responde 401 el AuthenticationEntryPoint.
@@ -50,9 +52,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (cookie != null && !cookie.getValue().isBlank()) {
             try {
                 Claims claims = jwtService.parse(cookie.getValue());
-                String role = claims.get(JwtService.ROLE_CLAIM, String.class);
                 var authentication = UsernamePasswordAuthenticationToken.authenticated(
-                        claims.getSubject(), null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+                        claims.getSubject(), null, authorities(claims));
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
@@ -65,5 +66,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(request, response);
+    }
+
+    // El rol lleva el prefijo ROLE_ (hasRole) y los permisos van tal cual (hasAuthority).
+    // Un token emitido antes de existir los permisos no trae el claim: solo queda su rol.
+    private static List<GrantedAuthority> authorities(Claims claims) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + claims.get(JwtService.ROLE_CLAIM, String.class)));
+        if (claims.get(JwtService.PERMISSIONS_CLAIM) instanceof List<?> permissions) {
+            permissions.forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission.toString())));
+        }
+        return authorities;
     }
 }

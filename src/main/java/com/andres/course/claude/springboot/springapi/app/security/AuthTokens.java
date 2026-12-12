@@ -1,10 +1,10 @@
 package com.andres.course.claude.springboot.springapi.app.security;
 
-import com.andres.course.claude.springboot.springapi.app.dto.UserDto;
+import com.andres.course.claude.springboot.springapi.app.dto.SessionUserDto;
 
 /**
  * Resultado interno de login y refresh: los tokens se escriben en cookies HttpOnly
  * y en el cuerpo de la respuesta solo sale el usuario.
  */
-public record AuthTokens(String accessToken, String refreshToken, UserDto user) {
+public record AuthTokens(String accessToken, String refreshToken, SessionUserDto user) {
 }

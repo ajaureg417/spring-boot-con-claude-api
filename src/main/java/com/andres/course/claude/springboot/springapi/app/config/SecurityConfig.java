@@ -1,5 +1,6 @@
 package com.andres.course.claude.springboot.springapi.app.config;
 
+import com.andres.course.claude.springboot.springapi.app.models.Permission;
 import com.andres.course.claude.springboot.springapi.app.security.JwtAuthenticationFilter;
 import com.andres.course.claude.springboot.springapi.app.security.JwtProperties;
 import com.andres.course.claude.springboot.springapi.app.security.JwtService;
@@ -31,7 +32,8 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  * - CSRF activo: como el navegador envía las cookies solo, las peticiones que modifican datos deben
  *   traer la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN (legible por JavaScript).
  *   Un sitio malicioso no puede leer esa cookie, así que no puede armar la cabecera.
- * - Roles: USER solo lee clientes y facturas; ADMIN administra clientes, facturas y usuarios.
+ * - Clientes y facturas: según los permisos del rol (Permission), que viajan en el token.
+ * - Usuarios y roles: solo ADMIN; no es un permiso asignable.
  */
 @Configuration
 @EnableWebSecurity
@@ -73,12 +75,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
-                        // Clientes: USER y ADMIN leen; solo ADMIN crea, edita y borra
-                        .requestMatchers(HttpMethod.GET, "/api/customers/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/customers/**").hasRole("ADMIN")
-                        // Facturas: USER y ADMIN leen; solo ADMIN crea, edita y borra
-                        .requestMatchers(HttpMethod.GET, "/api/invoices/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/invoices/**").hasRole("ADMIN")
+                        // Clientes: leer y escribir son permisos distintos
+                        .requestMatchers(HttpMethod.GET, "/api/customers/**").hasAuthority(Permission.CUSTOMERS_READ.name())
+                        .requestMatchers("/api/customers/**").hasAuthority(Permission.CUSTOMERS_WRITE.name())
+                        // Facturas: igual
+                        .requestMatchers(HttpMethod.GET, "/api/invoices/**").hasAuthority(Permission.INVOICES_READ.name())
+                        .requestMatchers("/api/invoices/**").hasAuthority(Permission.INVOICES_WRITE.name())
                         // Usuarios y roles: solo ADMIN
                         .requestMatchers("/api/users/**", "/api/roles/**").hasRole("ADMIN")
                         // Todo lo demás (p. ej. /api/auth/me) requiere sesión

@@ -27,7 +27,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: `./mvnw test`
   - Commit: "Agrega el CRUD de roles"
 
-- [ ] **M-03** Permisos en el token y en las reglas de acceso
+- [x] **M-03** Permisos en el token y en las reglas de acceso
   - Depende de: M-02
   - Cubre: RF-13-07, RF-13-08, RNF-13-03
   - Archivos: `app/security/{JwtService,JwtAuthenticationFilter,AuthTokens}.java`, `app/config/SecurityConfig.java`, `app/dto/SessionUserDto.java`, `app/services/AuthServiceImpl.java`, `app/controllers/AuthController.java`, `specs/constitution.md` (reglas de acceso y excepción del DTO), `test/security/{TestRequests,JwtServiceTest}.java`, tests de controllers

@@ -1,8 +1,12 @@
 package com.andres.course.claude.springboot.springapi.app.mappers;
 
+import com.andres.course.claude.springboot.springapi.app.dto.SessionUserDto;
 import com.andres.course.claude.springboot.springapi.app.dto.UserDto;
+import com.andres.course.claude.springboot.springapi.app.models.Permission;
 import com.andres.course.claude.springboot.springapi.app.models.User;
 import org.springframework.stereotype.Component;
+
+import java.util.Set;
 
 /** El password nunca se copia en ninguna dirección: lo hashea y asigna el service. */
 @Component
@@ -14,6 +18,12 @@ public class UserMapper {
             return null;
         }
         return new UserDto(entity.getId(), entity.getEmail(), null, entity.getRole(), entity.isEnabled(),
+                entity.getCreatedAt(), entity.getUpdatedAt());
+    }
+
+    /** entity -> usuario de la sesión, con los permisos de su rol */
+    public SessionUserDto toSession(User entity, Set<Permission> permissions) {
+        return new SessionUserDto(entity.getId(), entity.getEmail(), entity.getRole(), permissions, entity.isEnabled(),
                 entity.getCreatedAt(), entity.getUpdatedAt());
     }
 

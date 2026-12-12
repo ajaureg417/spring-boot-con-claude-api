@@ -60,14 +60,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public UserDto findByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .map(userMapper::toDto)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
-    }
-
-    @Override
     @Transactional
     public UserDto create(UserDto dto) {
         if (dto.password() == null || dto.password().isBlank()) {

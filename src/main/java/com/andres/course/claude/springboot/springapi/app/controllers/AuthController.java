@@ -1,11 +1,10 @@
 package com.andres.course.claude.springboot.springapi.app.controllers;
 
 import com.andres.course.claude.springboot.springapi.app.dto.LoginDto;
-import com.andres.course.claude.springboot.springapi.app.dto.UserDto;
+import com.andres.course.claude.springboot.springapi.app.dto.SessionUserDto;
 import com.andres.course.claude.springboot.springapi.app.security.AuthCookies;
 import com.andres.course.claude.springboot.springapi.app.security.AuthTokens;
 import com.andres.course.claude.springboot.springapi.app.services.AuthService;
-import com.andres.course.claude.springboot.springapi.app.services.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -28,12 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final UserService userService;
     private final AuthCookies authCookies;
 
-    public AuthController(AuthService authService, UserService userService, AuthCookies authCookies) {
+    public AuthController(AuthService authService, AuthCookies authCookies) {
         this.authService = authService;
-        this.userService = userService;
         this.authCookies = authCookies;
     }
 
@@ -46,13 +43,13 @@ public class AuthController {
 
     // POST /api/auth/login -> 200 con el usuario + cookies access_token y refresh_token; 401 si falla.
     @PostMapping("/login")
-    public UserDto login(@Valid @RequestBody LoginDto dto, HttpServletResponse response) {
+    public SessionUserDto login(@Valid @RequestBody LoginDto dto, HttpServletResponse response) {
         return withTokenCookies(authService.login(dto), response);
     }
 
     // POST /api/auth/refresh -> 200 con cookies nuevas (rotación); 401 si el refresh token no es válido.
     @PostMapping("/refresh")
-    public UserDto refresh(@CookieValue(name = AuthCookies.REFRESH_TOKEN, required = false) String refreshToken,
+    public SessionUserDto refresh(@CookieValue(name = AuthCookies.REFRESH_TOKEN, required = false) String refreshToken,
                            HttpServletResponse response) {
         return withTokenCookies(authService.refresh(refreshToken), response);
     }
@@ -66,13 +63,13 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    // GET /api/auth/me -> 200 con el usuario autenticado; 401 sin sesión.
+    // GET /api/auth/me -> 200 con el usuario autenticado y sus permisos; 401 sin sesión.
     @GetMapping("/me")
-    public UserDto me(Authentication authentication) {
-        return userService.findByEmail(authentication.getName());
+    public SessionUserDto me(Authentication authentication) {
+        return authService.currentUser(authentication.getName());
     }
 
-    private UserDto withTokenCookies(AuthTokens tokens, HttpServletResponse response) {
+    private SessionUserDto withTokenCookies(AuthTokens tokens, HttpServletResponse response) {
         addCookies(response, authCookies.accessToken(tokens.accessToken()), authCookies.refreshToken(tokens.refreshToken()));
         return tokens.user();
     }

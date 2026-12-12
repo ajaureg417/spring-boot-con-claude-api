@@ -16,8 +16,6 @@ public interface UserService {
 
     UserDto findById(Long id);
 
-    UserDto findByEmail(String email);
-
     UserDto create(UserDto dto);
 
     /** @param currentUserEmail email del admin que hace el cambio (no puede quitarse permisos a sí mismo) */

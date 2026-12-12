@@ -1,6 +1,7 @@
 package com.andres.course.claude.springboot.springapi.app.services;
 
 import com.andres.course.claude.springboot.springapi.app.dto.LoginDto;
+import com.andres.course.claude.springboot.springapi.app.dto.SessionUserDto;
 import com.andres.course.claude.springboot.springapi.app.security.AuthTokens;
 
 public interface AuthService {
@@ -13,4 +14,7 @@ public interface AuthService {
 
     /** Revoca el refresh token (si viene). */
     void logout(String refreshToken);
+
+    /** El usuario de la sesión con los permisos actuales de su rol. */
+    SessionUserDto currentUser(String email);
 }

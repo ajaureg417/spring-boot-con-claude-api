@@ -1,14 +1,14 @@
 package com.andres.course.claude.springboot.springapi.app.controllers;
 
 import com.andres.course.claude.springboot.springapi.app.dto.LoginDto;
-import com.andres.course.claude.springboot.springapi.app.dto.UserDto;
+import com.andres.course.claude.springboot.springapi.app.dto.SessionUserDto;
 import com.andres.course.claude.springboot.springapi.app.exceptions.InvalidTokenException;
+import com.andres.course.claude.springboot.springapi.app.models.Permission;
 import com.andres.course.claude.springboot.springapi.app.models.Role;
 import com.andres.course.claude.springboot.springapi.app.security.AuthTokens;
 import com.andres.course.claude.springboot.springapi.app.security.JwtService;
 import com.andres.course.claude.springboot.springapi.app.security.SecurityTestConfig;
 import com.andres.course.claude.springboot.springapi.app.services.AuthService;
-import com.andres.course.claude.springboot.springapi.app.services.UserService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +20,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.EnumSet;
 
 import static com.andres.course.claude.springboot.springapi.app.security.TestRequests.accessCookie;
 import static com.andres.course.claude.springboot.springapi.app.security.TestRequests.withCsrf;
@@ -43,7 +45,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class AuthControllerTest {
 
-    private static final UserDto ADMIN = new UserDto(1L, "admin@ejemplo.com", null, Role.ADMIN, true, null, null);
+    private static final SessionUserDto ADMIN = new SessionUserDto(1L, "admin@ejemplo.com", Role.ADMIN,
+            EnumSet.allOf(Permission.class), true, null, null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -53,9 +56,6 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
-
-    @MockitoBean
-    private UserService userService;
 
     @Test
     void loginPoneLasCookiesHttpOnlyYNoDevuelveLosTokens() throws Exception {
@@ -68,6 +68,7 @@ class AuthControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("admin@ejemplo.com"))
+                .andExpect(jsonPath("$.permissions[0]").value("CUSTOMERS_READ"))
                 .andExpect(jsonPath("$.role").value("ADMIN"))
                 .andExpect(content().string(allOf(not(containsString("jwt-acceso")), not(containsString("token-refresh")))))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
@@ -134,11 +135,12 @@ class AuthControllerTest {
 
     @Test
     void meDevuelveElUsuarioAutenticado() throws Exception {
-        when(userService.findByEmail("admin@ejemplo.com")).thenReturn(ADMIN);
+        when(authService.currentUser("admin@ejemplo.com")).thenReturn(ADMIN);
 
         mockMvc.perform(get("/api/auth/me").cookie(accessCookie(jwtService, "admin@ejemplo.com", Role.ADMIN)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("admin@ejemplo.com"));
+                .andExpect(jsonPath("$.email").value("admin@ejemplo.com"))
+                .andExpect(jsonPath("$.permissions.length()").value(Permission.values().length));
     }
 
     @Test

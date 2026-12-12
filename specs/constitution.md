@@ -22,6 +22,7 @@ al proyecto `2-spring-di`: **no se edita desde aquí**).
 - Las entities **nunca salen del service**: el service recibe y devuelve DTOs y usa un `Mapper` `@Component` escrito a mano (`toDto`, `toEntity`, `updateEntity`).
 - Un único `record` DTO por recurso para request y response, con Bean Validation y `message` en español.
   - Excepción (spec 01): las fechas de auditoría `createdAt` / `updatedAt` van en el DTO como **solo lectura** (`@JsonProperty(access = READ_ONLY)`): salen en la respuesta y se ignoran en el request.
+  - Excepción (spec 13): login, refresh y `/me` devuelven `SessionUserDto`, que suma `permissions` a los datos del usuario. En `UserDto` obligaría a consultar el rol de cada usuario del listado.
   - Excepción (spec 01): los parámetros de búsqueda de un listado se agrupan en un `record XFilter` (no es un DTO de recurso).
 - `@Transactional(readOnly = true)` en lecturas y `@Transactional` en escrituras.
 - Inyección por constructor con campos `final`.
@@ -33,7 +34,8 @@ al proyecto `2-spring-di`: **no se edita desde aquí**).
 
 - Sesión stateless: `access_token` (15 min) y `refresh_token` (7 días, `Path=/api/auth`) en cookies `HttpOnly`, `SameSite=Strict`. Los tokens nunca van en el cuerpo de una respuesta.
 - CSRF activo con cookie `XSRF-TOKEN` y cabecera `X-XSRF-TOKEN` (solo el login está exento).
-- Reglas de acceso en `SecurityConfig` (no `@PreAuthorize`). `GET /api/customers/**` y (spec 10) `GET /api/invoices/**` → USER/ADMIN; resto de `/api/customers/**`, `/api/invoices/**` y `/api/users/**` → ADMIN.
+- Reglas de acceso en `SecurityConfig` (no `@PreAuthorize`). Desde la spec 13, clientes y facturas dependen de los permisos del rol: `GET` pide `CUSTOMERS_READ` o `INVOICES_READ`, y el resto `CUSTOMERS_WRITE` o `INVOICES_WRITE`. `/api/users/**` y `/api/roles/**` → rol `ADMIN`; no es un permiso asignable, para que nadie pueda ampliarse el acceso.
+- (spec 13) Los roles son filas de la tabla `roles` con permisos del enum `Permission`. `USER` y `ADMIN` son del sistema: no se editan ni se eliminan. Cambiar los permisos de un rol revoca los refresh tokens de sus usuarios.
 - (spec 11) Eliminar un cliente es un **borrado lógico**: el cliente y sus facturas reciben `deleted_at` en la misma transacción y `@SQLRestriction("deleted_at IS NULL")` los excluye de toda consulta; nada se borra de la base. Reemplaza la regla de la spec 10 (409 si tenía facturas). Eliminar una factura sola sigue siendo físico (sus líneas en cascada). El email es único solo entre clientes no eliminados (índice parcial `customers_email_active_key`).
 - Reglas de administradores en `UserServiceImpl`: nadie se borra, se deshabilita ni se quita ADMIN a sí mismo, y (spec 01) siempre queda al menos un ADMIN habilitado.
 - No se agrega CORS: el frontend usa el mismo origen (proxy de Vite en local; rewrite de Vercel hacia Render en la nube, spec 09).
