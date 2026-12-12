@@ -35,7 +35,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: `./mvnw test`; curl con un usuario de prueba de solo lectura en la base local
   - Commit: "Controla el acceso con los permisos del rol"
 
-- [ ] **M-04** Migración para producción
+- [x] **M-04** Migración para producción
   - Depende de: M-03
   - Cubre: RNF-13-01, RNF-13-02
   - Archivos: `specs/13-roles/migration.sql`
