@@ -98,7 +98,7 @@ Proyecto del curso de Spring Boot con Claude Code.
 
    En Windows usa `mvnw.cmd spring-boot:run`.
 
-Hibernate crea las tablas `customers`, `invoices`, `invoice_items`, `users` y `refresh_tokens` automáticamente al arrancar (`ddl-auto=update`). Si no existe un usuario con `ADMIN_EMAIL`, se crea como administrador con `ADMIN_PASSWORD`. Luego se carga un seed de **20 clientes de ejemplo** desde `src/main/resources/data.sql`. El seed solo se inserta cuando la tabla está vacía: en los arranques siguientes no hace nada, así que no duplica clientes ni consume IDs.
+Hibernate crea las tablas `customers`, `invoices`, `invoice_items`, `users`, `roles`, `role_permissions` y `refresh_tokens` automáticamente al arrancar (`ddl-auto=update`). Si no existe un usuario con `ADMIN_EMAIL`, se crea como administrador con `ADMIN_PASSWORD`. Luego se carga un seed de **20 clientes de ejemplo** desde `src/main/resources/data.sql`. El seed solo se inserta cuando la tabla está vacía: en los arranques siguientes no hace nada, así que no duplica clientes ni consume IDs.
 
 Las fechas de alta (`created_at`) del seed se reparten en los últimos 120 días, para que el filtro por fecha de alta (`createdFrom` / `createdTo`) devuelva resultados distintos. Si tu base se creó con una versión anterior del seed (todos los clientes con la misma fecha), puedes repartirlas sin borrar nada; supone que los clientes del seed son los de id 1 a 20:
 
@@ -173,7 +173,7 @@ El frontend (`npm run dev`) funciona igual: su proxy reenvía `/api` a `localhos
 [`render.yaml`](render.yaml) es el blueprint del servicio: Docker, plan gratis, región `oregon` (la misma de AWS que el pooler de Supabase), health check en `/actuator/health` y despliegue con cada push a `main`. La base sigue en **Supabase**. Al crear el blueprint (New → Blueprint), Render pide `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, y genera `JWT_SECRET`.
 
 - La instancia gratis se duerme tras 15 minutos sin tráfico; la primera petición después tarda mientras arranca.
-- Con `ddl-auto=validate`, un cambio de esquema futuro necesitará migraciones (Flyway) antes de desplegarse.
+- Con `ddl-auto=validate`, un cambio de esquema exige aplicar su migración **antes** de desplegar. La de los roles está en [`specs/13-roles/migration.sql`](specs/13-roles/migration.sql): es idempotente y la versión anterior funciona con ella aplicada.
 - El frontend se publica en Vercel y llega a esta API con un **rewrite** (`/api/*` → Render): para el navegador es el mismo origen, así que no hay CORS y las cookies siguen siendo `SameSite=Strict`.
 
 ## Seguridad
@@ -182,7 +182,7 @@ La API usa **JWT en cookies HttpOnly**: el token nunca aparece en el cuerpo de l
 
 | Cookie | Contenido | Atributos |
 |---|---|---|
-| `access_token` | JWT firmado (HS256) con el email y el rol; dura **15 min** | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` |
+| `access_token` | JWT firmado (HS256) con el email, el rol y sus permisos; dura **15 min** | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` |
 | `refresh_token` | Token opaco aleatorio; dura **7 días**. En la base solo se guarda su hash SHA-256 | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth` |
 | `XSRF-TOKEN` | Token CSRF, legible por JavaScript | `SameSite=Strict`, `Path=/` |
 
@@ -192,10 +192,18 @@ La API usa **JWT en cookies HttpOnly**: el token nunca aparece en el cuerpo de l
 
 ### Roles
 
-| Rol | Clientes | Facturas | Usuarios |
-|---|---|---|---|
-| `USER` | Ver, buscar y exportar | Ver y buscar | — |
-| `ADMIN` | Ver, crear, editar y borrar | Ver, crear, editar y borrar | Administrar |
+Cada usuario tiene un rol, y cada rol, uno o más permisos. Los permisos son fijos (el enum `Permission`); los roles se administran en [`/api/roles`](#roles-apiroles-solo-admin).
+
+| Permiso | Concede |
+|---|---|
+| `CUSTOMERS_READ` | Ver, buscar y exportar clientes |
+| `CUSTOMERS_WRITE` | Además, crear, editar y borrar clientes |
+| `INVOICES_READ` | Ver facturas y estadísticas |
+| `INVOICES_WRITE` | Además, crear, editar y borrar facturas |
+
+Hay dos roles del sistema, que no se editan ni se eliminan: `USER` (los dos permisos de lectura) y `ADMIN` (todos). **Administrar usuarios y roles es solo de `ADMIN`** y no es un permiso asignable: así nadie puede ampliarse el acceso.
+
+Los permisos viajan en el token. Al cambiar los de un rol se cierran las sesiones de sus usuarios: los nuevos aplican al volver a entrar y los anteriores duran, como máximo, 15 minutos.
 
 Un administrador no puede borrarse, deshabilitarse ni quitarse el rol `ADMIN` a sí mismo (409).
 
@@ -209,7 +217,7 @@ Además, **siempre debe quedar al menos un administrador habilitado**: borrar, d
 | `POST` | `/api/auth/login` | Inicia sesión con `email` y `password`; pone las cookies | 200 + usuario, 400, 401 |
 | `POST` | `/api/auth/refresh` | Renueva ambos tokens (rotación) | 200, 401, 403 sin CSRF |
 | `POST` | `/api/auth/logout` | Revoca el refresh token y borra las cookies | 204 |
-| `GET` | `/api/auth/me` | Usuario autenticado | 200, 401 |
+| `GET` | `/api/auth/me` | Usuario autenticado, con `permissions` (igual que login y refresh) | 200, 401 |
 
 ### Probar con curl
 
@@ -237,7 +245,7 @@ En **Swagger UI** basta con ejecutar `POST /api/auth/login` desde "Try it out": 
 
 ### Clientes: `/api/customers`
 
-Lectura: roles `USER` y `ADMIN`. Escritura: solo `ADMIN`.
+Lectura: permiso `CUSTOMERS_READ`. Escritura: `CUSTOMERS_WRITE`.
 
 | Método | Ruta | Descripción | Respuesta |
 |---|---|---|---|
@@ -306,7 +314,7 @@ El listado devuelve el mismo formato paginado que el de clientes (`content` + `p
 | Parámetro | Ejemplo | Descripción |
 |---|---|---|
 | `search` | `admin` | Texto contenido en el email, sin distinguir mayúsculas |
-| `role` | `ADMIN` | `USER` o `ADMIN` |
+| `role` | `ADMIN` | Nombre de un rol existente; si no existe, 400 |
 | `enabled` | `true` | `true` habilitados, `false` deshabilitados |
 | `page`, `size` | `0`, `10` | Igual que en clientes (10 por defecto, máximo 100) |
 | `sort` | `createdAt,desc` | Campos permitidos: `id`, `email`, `role`, `enabled`, `createdAt`. Por defecto `email` |
@@ -319,15 +327,38 @@ curl -b cookies.txt "http://localhost:8080/api/users?role=ADMIN&enabled=true"
 |---|---|---|
 | `email` | Sí | formato email, único, máx. 150 |
 | `password` | Al crear | 8 a 72 caracteres; solo de escritura (nunca sale en las respuestas). Al editar, si no se envía se conserva |
-| `role` | Sí | `USER` o `ADMIN` |
+| `role` | Sí | Nombre de un rol existente |
 | `enabled` | No | `true` por defecto; un usuario deshabilitado no puede iniciar sesión |
 | `createdAt`, `updatedAt` | — | Solo de lectura: salen en las respuestas y se ignoran si se envían |
 
 La contraseña se guarda hasheada con BCrypt. `PUT` y `DELETE` responden 409 si se intenta quitar permisos a uno mismo o dejar el sistema sin administradores habilitados (ver [Roles](#roles)).
 
+### Roles: `/api/roles` (solo `ADMIN`)
+
+| Método | Ruta | Descripción | Respuestas |
+|---|---|---|---|
+| `GET` | `/api/roles` | Todos los roles por nombre, sin paginar | 200 |
+| `GET` | `/api/roles/{id}` | Obtiene un rol | 200, 404 |
+| `POST` | `/api/roles` | Crea un rol | 201 + `Location`, 400, 409 nombre repetido |
+| `PUT` | `/api/roles/{id}` | Cambia la descripción y los permisos | 200, 400, 404, 409 rol del sistema |
+| `DELETE` | `/api/roles/{id}` | Elimina un rol | 204, 404, 409 rol del sistema o con usuarios asignados |
+
+| Campo | Obligatorio | Regla |
+|---|---|---|
+| `name` | Sí | 2 a 20 caracteres: mayúsculas sin tilde, números y `_`, empezando por letra. No se puede cambiar (400) |
+| `description` | No | Máximo 150 caracteres |
+| `permissions` | Sí | Al menos uno. Escribir agrega leer |
+| `id`, `system`, `userCount`, `createdAt`, `updatedAt` | — | Solo de lectura |
+
+```bash
+curl -b cookies.txt -H "X-XSRF-TOKEN: $XSRF" -H "Content-Type: application/json" \
+  -d '{"name":"SOPORTE","description":"Consulta clientes","permissions":["CUSTOMERS_READ"]}' \
+  http://localhost:8080/api/roles
+```
+
 ### Facturas: `/api/invoices`
 
-Lectura: roles `USER` y `ADMIN`. Escritura: solo `ADMIN`.
+Lectura: permiso `INVOICES_READ`. Escritura: `INVOICES_WRITE`.
 
 | Método | Ruta | Descripción | Respuesta |
 |---|---|---|---|
@@ -391,7 +422,7 @@ curl -b cookies.txt "http://localhost:8080/api/invoices?customerId=3&status=PEND
 
 #### Estadísticas: `GET /api/invoices/stats`
 
-Datos del resumen del dashboard, calculados en la base (USER y ADMIN). Las anuladas cuentan en `invoiceCount` y `byStatus`, pero no en los importes; los clientes y facturas eliminados no cuentan.
+Datos del resumen del dashboard, calculados en la base (permiso `INVOICES_READ`). Las anuladas cuentan en `invoiceCount` y `byStatus`, pero no en los importes; los clientes y facturas eliminados no cuentan.
 
 ```json
 {
@@ -513,7 +544,7 @@ Todos los errores se responden en formato `ProblemDetail`:
 | El cliente o usuario no existe | 404 Not Found |
 | El email ya está registrado | 409 Conflict |
 | Campos inválidos | 400 Bad Request, con el detalle por campo |
-| Filtro con formato inválido (p. ej. `?birthFrom=ayer` o `?role=FOO`) | 400 Bad Request, con el detalle por campo ("El valor 'ayer' no tiene un formato válido") |
+| Filtro con formato inválido (p. ej. `?birthFrom=ayer`) | 400 Bad Request, con el detalle por campo ("El valor 'ayer' no tiene un formato válido") |
 | Orden no permitido (`?sort=password`) o rango de fechas invertido | 400 Bad Request |
 | Sin sesión, token inválido o expirado, login fallido | 401 Unauthorized |
 | Rol sin permiso o falta el token CSRF | 403 Forbidden |
@@ -540,7 +571,7 @@ Ejemplo de error de validación:
 ```
 src/main/java/com/andres/course/claude/springboot/springapi/app/
 ├── config/        # Spring MVC (conversores), Spring Security, admin inicial, scheduling
-├── controllers/   # endpoints REST (clientes, facturas, usuarios, auth)
+├── controllers/   # endpoints REST (clientes, facturas, usuarios, roles, auth)
 ├── security/      # JWT, filtro de la cookie, cookies, respuestas 401/403
 ├── converters/    # conversores de exportación: XML, CSV, Excel y PDF
 ├── services/      # lógica de negocio (interfaz + implementación)
@@ -559,8 +590,8 @@ En la raíz: `Dockerfile` y `.dockerignore` (imagen), `compose.yaml` (Docker en 
 ./mvnw test
 ```
 
-El test de contexto (`ApplicationTests`) necesita PostgreSQL disponible. El resto corre sin base de datos, con la clave de prueba de `src/test/resources/application-test.properties`: seguridad, paginación y filtros de los controllers con `@WebMvcTest`, reglas de los services con Mockito (paginación de clientes, cliente con facturas, importes, numeración y líneas de facturas, último administrador), validación del orden (`Pageables`), JWT, refresh tokens y los valores del perfil `prod` (`ProdProfileTest`).
+El test de contexto (`ApplicationTests`) necesita PostgreSQL disponible. El resto corre sin base de datos, con la clave de prueba de `src/test/resources/application-test.properties`: seguridad, paginación y filtros de los controllers con `@WebMvcTest`, reglas de los services con Mockito (paginación de clientes, cliente con facturas, importes, numeración y líneas de facturas, último administrador, roles), reglas de acceso por permiso (`AccessRulesTest`), validación del orden (`Pageables`), JWT, refresh tokens y los valores del perfil `prod` (`ProdProfileTest`).
 
 ## Especificaciones (SDD)
 
-Los cambios para el frontend React (paginación, filtros, fechas de auditoría y protección del último administrador) se especificaron con desarrollo guiado por especificaciones en [`specs/`](specs/): la [constitución](specs/constitution.md) del backend y la spec [`01-paginacion-filtros-admin`](specs/01-paginacion-filtros-admin/spec.md), con su plan técnico y sus tareas. La spec [`09-docker-despliegue`](specs/09-docker-despliegue/spec.md) dockeriza el backend y lo deja listo para Render y Vercel, la [`10-facturacion`](specs/10-facturacion/spec.md) agrega las facturas de cada cliente (backend y frontend) sobre las tablas creadas en Supabase, la [`11-dashboard-borrado-logico`](specs/11-dashboard-borrado-logico/spec.md) suma las estadísticas para el dashboard y el borrado lógico de clientes, y la [`12-filtros-dashboard`](specs/12-filtros-dashboard/spec.md) los filtros de cliente y fechas de esas estadísticas. Las specs del frontend (fases 02 a 08) y el índice de todas las fases están en el [repositorio del frontend](https://github.com/andresguzf/curso-springboot-claude-react/blob/main/specs/README.md).
+Los cambios para el frontend React (paginación, filtros, fechas de auditoría y protección del último administrador) se especificaron con desarrollo guiado por especificaciones en [`specs/`](specs/): la [constitución](specs/constitution.md) del backend y la spec [`01-paginacion-filtros-admin`](specs/01-paginacion-filtros-admin/spec.md), con su plan técnico y sus tareas. La spec [`09-docker-despliegue`](specs/09-docker-despliegue/spec.md) dockeriza el backend y lo deja listo para Render y Vercel, la [`10-facturacion`](specs/10-facturacion/spec.md) agrega las facturas de cada cliente (backend y frontend) sobre las tablas creadas en Supabase, la [`11-dashboard-borrado-logico`](specs/11-dashboard-borrado-logico/spec.md) suma las estadísticas para el dashboard y el borrado lógico de clientes, y la [`12-filtros-dashboard`](specs/12-filtros-dashboard/spec.md) los filtros de cliente y fechas de esas estadísticas. La [`13-roles`](specs/13-roles/spec.md) agrega los roles administrables con permisos. Las specs del frontend (fases 02 a 08) y el índice de todas las fases están en el [repositorio del frontend](https://github.com/andresguzf/curso-springboot-claude-react/blob/main/specs/README.md).

@@ -43,7 +43,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: base temporal en el contenedor local, que se elimina al terminar; **no** se aplica a Supabase
   - Commit: "Agrega la migración de roles para producción"
 
-- [ ] **M-05** Documentar el backend
+- [x] **M-05** Documentar el backend
   - Depende de: M-04
   - Cubre: RNF-13-04
   - Archivos: `README.md`, `CLAUDE.md`
