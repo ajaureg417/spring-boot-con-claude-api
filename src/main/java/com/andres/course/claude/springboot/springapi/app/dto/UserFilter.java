@@ -1,6 +1,5 @@
 package com.andres.course.claude.springboot.springapi.app.dto;
 
-import com.andres.course.claude.springboot.springapi.app.models.Role;
 
 /**
  * Parámetros de búsqueda del listado de usuarios ({@code GET /api/users?search=&role=&enabled=}).
@@ -10,12 +9,12 @@ import com.andres.course.claude.springboot.springapi.app.models.Role;
  * Cada campo en null significa "sin filtro".
  *
  * @param search  texto contenido en el email
- * @param role    USER o ADMIN
+ * @param role    nombre de un rol existente
  * @param enabled true = habilitados, false = deshabilitados
  */
 public record UserFilter(
         String search,
-        Role role,
+        String role,
         Boolean enabled
 ) {
 

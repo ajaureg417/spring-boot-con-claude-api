@@ -27,7 +27,7 @@ public class JpaUserDetailsService implements UserDetailsService {
         return userRepository.findByEmail(email)
                 .map(user -> User.withUsername(user.getEmail())
                         .password(user.getPassword())
-                        .roles(user.getRole().name())
+                        .roles(user.getRole())
                         .disabled(!user.isEnabled())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));

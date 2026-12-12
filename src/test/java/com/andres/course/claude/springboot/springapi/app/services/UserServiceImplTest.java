@@ -1,16 +1,19 @@
 package com.andres.course.claude.springboot.springapi.app.services;
 
 import com.andres.course.claude.springboot.springapi.app.dto.UserDto;
+import com.andres.course.claude.springboot.springapi.app.dto.UserFilter;
 import com.andres.course.claude.springboot.springapi.app.exceptions.OperationNotAllowedException;
 import com.andres.course.claude.springboot.springapi.app.mappers.UserMapper;
 import com.andres.course.claude.springboot.springapi.app.models.Role;
 import com.andres.course.claude.springboot.springapi.app.models.User;
+import com.andres.course.claude.springboot.springapi.app.repositories.RoleRepository;
 import com.andres.course.claude.springboot.springapi.app.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -19,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,6 +38,9 @@ class UserServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -43,10 +50,12 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserServiceImpl(userRepository, new UserMapper(), passwordEncoder, refreshTokenService);
+        // lenient: borrar no consulta el rol.
+        lenient().when(roleRepository.existsByName(anyString())).thenReturn(true);
+        userService = new UserServiceImpl(userRepository, roleRepository, new UserMapper(), passwordEncoder, refreshTokenService);
     }
 
-    private static User user(long id, String email, Role role, boolean enabled) {
+    private static User user(long id, String email, String role, boolean enabled) {
         User user = new User();
         user.setId(id);
         user.setEmail(email);
@@ -55,7 +64,7 @@ class UserServiceImplTest {
         return user;
     }
 
-    private static UserDto changes(String email, Role role, Boolean enabled) {
+    private static UserDto changes(String email, String role, Boolean enabled) {
         return new UserDto(null, email, null, role, enabled, null, null);
     }
 
@@ -70,6 +79,23 @@ class UserServiceImplTest {
     private void updateWillSave() {
         when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    // --- Rol inexistente ---
+
+    @Test
+    void unRolInexistenteSeRechazaAlCrearEditarYFiltrar() {
+        when(roleRepository.existsByName("FOO")).thenReturn(false);
+        found(user(2L, "ana@ejemplo.com", Role.USER, true));
+
+        assertThatThrownBy(() -> userService.create(new UserDto(null, "a@ejemplo.com", "password123", "FOO", true, null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El rol 'FOO' no existe");
+        assertThatThrownBy(() -> userService.update(2L, changes("ana@ejemplo.com", "FOO", true), ACTOR))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> userService.findPage(new UserFilter(null, "FOO", null), Pageable.unpaged()))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(userRepository, never()).save(any(User.class));
     }
 
     // --- Borrar ---

@@ -1,6 +1,5 @@
 package com.andres.course.claude.springboot.springapi.app.security;
 
-import com.andres.course.claude.springboot.springapi.app.models.Role;
 import jakarta.servlet.http.Cookie;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -13,7 +12,7 @@ public final class TestRequests {
     }
 
     /** Cookie access_token con un JWT real firmado con la clave de test. */
-    public static Cookie accessCookie(JwtService jwtService, String email, Role role) {
+    public static Cookie accessCookie(JwtService jwtService, String email, String role) {
         return new Cookie(AuthCookies.ACCESS_TOKEN, jwtService.generateAccessToken(email, role));
     }
 

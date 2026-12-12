@@ -10,12 +10,13 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
 `test/` = `src/test/java/com/andres/course/claude/springboot/springapi/app/`. Las tareas con
 `Repo: 4-react` usan rutas relativas a `4-react/src/`.
 
-- [ ] **M-01** Roles y usuarios sobre la tabla `roles`
+- [x] **M-01** Roles y usuarios sobre la tabla `roles`
   - Depende de: E-06
   - Cubre: RF-13-01, RF-13-02, RF-13-03, RF-13-04, RNF-13-01, RNF-13-03
   - Archivos: `app/models/{Role,Permission,User}.java`, `app/repositories/{RoleRepository,UserRepository,UserSpecifications}.java`, `app/dto/{UserDto,UserFilter}.java`, `app/services/UserServiceImpl.java`, `app/security/JwtService.java`, `app/config/AdminUserInitializer.java`, `src/main/resources/data.sql`, tests que usan el enum
   - Hecho cuando: se cumple CA-13-5; `USER` y `ADMIN` existen como filas del sistema; `users_role_check` desaparece y existe `fk_users_role`; un rol inexistente responde 400 al crear, editar y filtrar; las reglas de uno mismo y del último administrador no cambian; el segundo arranque no genera cambios de esquema fuera del script
   - Verificación: comprobar que `DB_URL` es local; DDL en seco; `./mvnw test`; dos arranques y consulta de `pg_constraint`
+  - Nota: el DDL no se revisó en seco. DevTools reinició el backend encendido al compilar y aplicó el esquema a la base local (solo a ella); se revisó después en el log y en `pg_constraint`. La revisión en seco se repite en M-04.
   - Commit: "Guarda los roles en la base de datos"
 
 - [ ] **M-02** CRUD de roles

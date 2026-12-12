@@ -8,6 +8,7 @@ import com.andres.course.claude.springboot.springapi.app.exceptions.ResourceNotF
 import com.andres.course.claude.springboot.springapi.app.mappers.UserMapper;
 import com.andres.course.claude.springboot.springapi.app.models.Role;
 import com.andres.course.claude.springboot.springapi.app.models.User;
+import com.andres.course.claude.springboot.springapi.app.repositories.RoleRepository;
 import com.andres.course.claude.springboot.springapi.app.repositories.UserRepository;
 import com.andres.course.claude.springboot.springapi.app.repositories.UserSpecifications;
 import org.springframework.data.domain.Page;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Set;
 
@@ -27,13 +29,15 @@ public class UserServiceImpl implements UserService {
     static final String LAST_ADMIN_MESSAGE = "Debe quedar al menos un administrador habilitado";
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
 
-    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper,
+    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository, UserMapper userMapper,
                            PasswordEncoder passwordEncoder, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
@@ -42,6 +46,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Page<UserDto> findPage(UserFilter filter, Pageable pageable) {
+        if (StringUtils.hasText(filter.role())) {
+            ensureRoleExists(filter.role());
+        }
         return userRepository.findAll(UserSpecifications.of(filter), Pageables.checked(pageable, SORT_FIELDS))
                 .map(userMapper::toDto);
     }
@@ -66,6 +73,7 @@ public class UserServiceImpl implements UserService {
         if (dto.password() == null || dto.password().isBlank()) {
             throw new IllegalArgumentException("La contraseña es obligatoria al crear un usuario");
         }
+        ensureRoleExists(dto.role());
         if (userRepository.existsByEmail(dto.email())) {
             throw new DuplicateResourceException("User", "email", dto.email());
         }
@@ -78,6 +86,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserDto update(Long id, UserDto dto, String currentUserEmail) {
         User entity = getOrThrow(id);
+        ensureRoleExists(dto.role());
         userRepository.findByEmail(dto.email())
                 .filter(other -> !other.getId().equals(id))
                 .ifPresent(other -> {
@@ -86,15 +95,15 @@ public class UserServiceImpl implements UserService {
 
         boolean editingSelf = entity.getEmail().equals(currentUserEmail);
         boolean disabling = dto.enabled() != null && !dto.enabled();
-        if (editingSelf && (dto.role() != Role.ADMIN || disabling)) {
+        if (editingSelf && (!Role.ADMIN.equals(dto.role()) || disabling)) {
             throw new OperationNotAllowedException("No puedes quitarte el rol ADMIN ni deshabilitar tu propio usuario");
         }
         // ¿Sigue siendo un ADMIN habilitado después del cambio? (enabled null conserva el estado actual)
-        boolean staysActiveAdmin = dto.role() == Role.ADMIN
+        boolean staysActiveAdmin = Role.ADMIN.equals(dto.role())
                 && (dto.enabled() == null ? entity.isEnabled() : dto.enabled());
         ensureNotLastActiveAdmin(entity, staysActiveAdmin);
 
-        boolean roleChanged = entity.getRole() != dto.role();
+        boolean roleChanged = !entity.getRole().equals(dto.role());
         boolean passwordChanged = dto.password() != null && !dto.password().isBlank();
 
         userMapper.updateEntity(dto, entity);
@@ -130,9 +139,16 @@ public class UserServiceImpl implements UserService {
      * conserva el rol ADMIN en su token hasta 15 minutos. Esta regla cubre ese intervalo.
      */
     private void ensureNotLastActiveAdmin(User target, boolean staysActiveAdmin) {
-        boolean isActiveAdmin = target.getRole() == Role.ADMIN && target.isEnabled();
+        boolean isActiveAdmin = Role.ADMIN.equals(target.getRole()) && target.isEnabled();
         if (isActiveAdmin && !staysActiveAdmin && userRepository.countByRoleAndEnabledTrue(Role.ADMIN) <= 1) {
             throw new OperationNotAllowedException(LAST_ADMIN_MESSAGE);
+        }
+    }
+
+    // Si el rol se elimina justo después de esta comprobación, fk_users_role rechaza el cambio (409).
+    private void ensureRoleExists(String role) {
+        if (!roleRepository.existsByName(role)) {
+            throw new IllegalArgumentException("El rol '" + role + "' no existe");
         }
     }
 

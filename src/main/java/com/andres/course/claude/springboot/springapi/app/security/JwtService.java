@@ -1,6 +1,5 @@
 package com.andres.course.claude.springboot.springapi.app.security;
 
-import com.andres.course.claude.springboot.springapi.app.models.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -30,12 +29,12 @@ public class JwtService {
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.secret()));
     }
 
-    public String generateAccessToken(String email, Role role) {
+    public String generateAccessToken(String email, String role) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(email)
                 .issuer(properties.issuer())
-                .claim(ROLE_CLAIM, role.name())
+                .claim(ROLE_CLAIM, role)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(properties.accessTokenExpiration())))
                 .signWith(key)

@@ -1,10 +1,8 @@
 package com.andres.course.claude.springboot.springapi.app.dto;
 
-import com.andres.course.claude.springboot.springapi.app.models.Role;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
@@ -29,8 +27,9 @@ public record UserDto(
         @Size(min = 8, max = 72, message = "La contraseña debe tener entre {min} y {max} caracteres")
         String password,
 
-        @NotNull(message = "El rol es obligatorio")
-        Role role,
+        // Nombre de un rol existente (lo comprueba el service).
+        @NotBlank(message = "El rol es obligatorio")
+        String role,
 
         // Opcional: si no se envía al crear, el usuario queda habilitado.
         Boolean enabled,

@@ -103,11 +103,13 @@ class UserControllerTest {
 
     @Test
     void unRolInexistenteResponde400ConMensajeEnEspanol() throws Exception {
+        when(userService.findPage(eq(new UserFilter(null, "FOO", null)), any()))
+                .thenThrow(new IllegalArgumentException("El rol 'FOO' no existe"));
+
         mockMvc.perform(get("/api/users").param("role", "FOO").cookie(admin()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Error de validación"))
-                .andExpect(jsonPath("$.errors.role").value("El valor 'FOO' no tiene un formato válido"));
-        verifyNoInteractions(userService);
+                .andExpect(jsonPath("$.title").value("Solicitud inválida"))
+                .andExpect(jsonPath("$.detail").value("El rol 'FOO' no existe"));
     }
 
     @Test

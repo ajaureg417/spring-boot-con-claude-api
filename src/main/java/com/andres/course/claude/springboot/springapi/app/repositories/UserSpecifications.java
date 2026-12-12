@@ -1,7 +1,6 @@
 package com.andres.course.claude.springboot.springapi.app.repositories;
 
 import com.andres.course.claude.springboot.springapi.app.dto.UserFilter;
-import com.andres.course.claude.springboot.springapi.app.models.Role;
 import com.andres.course.claude.springboot.springapi.app.models.User;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
@@ -24,9 +23,9 @@ public final class UserSpecifications {
                 : cb.conjunction();
     }
 
-    /** Usuarios con ese rol; null no filtra. */
-    public static Specification<User> hasRole(Role role) {
-        return (root, query, cb) -> role == null ? cb.conjunction() : cb.equal(root.get("role"), role);
+    /** Usuarios con ese rol; vacío no filtra. */
+    public static Specification<User> hasRole(String role) {
+        return (root, query, cb) -> StringUtils.hasText(role) ? cb.equal(root.get("role"), role) : cb.conjunction();
     }
 
     /** Usuarios habilitados (true) o deshabilitados (false); null no filtra. */

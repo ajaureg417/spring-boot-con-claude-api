@@ -4,7 +4,7 @@
 |---|---|
 | Fase | M (M-01 a M-05 backend; M-06 a M-08 frontend; M-09 ambos) |
 | Repos | `3-spring-api` y `4-react` |
-| Estado | Pendiente |
+| Estado | En curso |
 | Depende de | Spec 01 (hecha) y specs 02 a 05 de `4-react` |
 | La necesitan | — |
 | Constituciones | [backend](../constitution.md) y [frontend](../../../4-react/specs/constitution.md) |

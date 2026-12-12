@@ -2,8 +2,6 @@ package com.andres.course.claude.springboot.springapi.app.models;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,9 +26,9 @@ public class User {
     @Column(nullable = false, length = 100)
     private String password;
 
-    @Enumerated(EnumType.STRING)
+    // Nombre de un Role. La base lo garantiza con la clave foránea fk_users_role (ver data.sql).
     @Column(nullable = false, length = 20)
-    private Role role = Role.USER;
+    private String role = Role.USER;
 
     @Column(nullable = false)
     private boolean enabled = true;
@@ -81,11 +79,11 @@ public class User {
         this.password = password;
     }
 
-    public Role getRole() {
+    public String getRole() {
         return role;
     }
 
-    public void setRole(Role role) {
+    public void setRole(String role) {
         this.role = role;
     }
 

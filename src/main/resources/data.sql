@@ -1,3 +1,32 @@
+-- Roles del sistema (spec 13) y sus permisos. Idempotente: solo agrega lo que falte.
+-- ADMIN recibe además todos los permisos por código, aunque aquí faltara alguno.
+INSERT INTO roles (name, description, system_role, created_at)
+SELECT s.name, s.description, true, now()
+FROM (VALUES
+    ('USER',  'Consulta clientes y facturas'),
+    ('ADMIN', 'Administra clientes, facturas, usuarios y roles')
+) AS s (name, description)
+WHERE NOT EXISTS (SELECT 1 FROM roles r WHERE r.name = s.name);
+
+INSERT INTO role_permissions (role_id, permission)
+SELECT r.id, s.permission
+FROM (VALUES
+    ('USER',  'CUSTOMERS_READ'),
+    ('USER',  'INVOICES_READ'),
+    ('ADMIN', 'CUSTOMERS_READ'),
+    ('ADMIN', 'CUSTOMERS_WRITE'),
+    ('ADMIN', 'INVOICES_READ'),
+    ('ADMIN', 'INVOICES_WRITE')
+) AS s (role_name, permission)
+JOIN roles r ON r.name = s.role_name
+WHERE NOT EXISTS (SELECT 1 FROM role_permissions p WHERE p.role_id = r.id AND p.permission = s.permission);
+
+-- users.role era un enum: Hibernate creó un CHECK que solo admitía USER y ADMIN, y "update" no lo
+-- quita. Lo reemplaza una clave foránea a roles.name, que Hibernate no conoce (User.role es un texto).
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS fk_users_role;
+ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY (role) REFERENCES roles (name);
+
 -- Email único solo entre clientes NO eliminados (borrado lógico, spec 11). JPA no puede declarar un
 -- índice parcial, así que en desarrollo se crea aquí (en Supabase lo crea la migración
 -- soft_delete_customers_invoices). Idempotente: corre en cada arranque. La restricción vieja,
