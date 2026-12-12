@@ -51,16 +51,17 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: `./mvnw test`; ejemplos curl del README
   - Commit: "Documenta los roles y permisos"
 
-- [ ] **M-06** Datos de roles en el frontend
+- [x] **M-06** Datos de roles en el frontend
   - Depende de: M-05
   - Repo: `4-react`
   - Cubre: RF-13-10, RF-13-12
   - Archivos: `schemas/{role,auth,user}.ts`, `services/roleService.ts`, `hooks/useRoles.ts`, `lib/{queryKeys,permissions}.ts`
   - Hecho cuando: `can()` usa `user.permissions`; `ADMIN` y `USER` ven lo mismo que antes
   - Verificación: `npm run build && npm run lint`; navegador como `ADMIN` y `USER`
+  - Nota: `USERS_MANAGE` pasó a llamarse `ACCESS_MANAGE`, porque también cubre los roles.
   - Commit: "Agrega los datos de roles y los permisos de la sesión"
 
-- [ ] **M-07** Pantalla de roles
+- [x] **M-07** Pantalla de roles
   - Depende de: M-06
   - Repo: `4-react`
   - Cubre: RF-13-10
@@ -69,7 +70,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: `npm run build && npm run lint`; navegador en la base local; 375 px
   - Commit: "Agrega la administración de roles"
 
-- [ ] **M-08** Roles en usuarios
+- [x] **M-08** Roles en usuarios
   - Depende de: M-07
   - Repo: `4-react`
   - Cubre: RF-13-11, RF-13-12
@@ -78,7 +79,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Verificación: `npm run build && npm run lint`; recorrido completo: crear rol, asignarlo y entrar con ese usuario
   - Commit: "Usa los roles de la API en la administración de usuarios"
 
-- [ ] **M-09** Documentar el frontend y cerrar la fase M
+- [x] **M-09** Documentar el frontend y cerrar la fase M
   - Depende de: M-08
   - Cubre: RNF-13-04
   - Repos: `3-spring-api` y `4-react`
