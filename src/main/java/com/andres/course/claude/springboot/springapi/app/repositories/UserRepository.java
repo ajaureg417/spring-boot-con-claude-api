@@ -3,7 +3,9 @@ package com.andres.course.claude.springboot.springapi.app.repositories;
 import com.andres.course.claude.springboot.springapi.app.models.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 // JpaSpecificationExecutor: findAll(Specification, Pageable) para el listado con filtros (UserSpecifications).
@@ -15,4 +17,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** Cuántos usuarios habilitados tienen ese rol (para no dejar el sistema sin administradores). */
     long countByRoleAndEnabledTrue(String role);
+
+    /** Cuántos usuarios tienen ese rol, habilitados o no. */
+    long countByRole(String role);
+
+    /** Usuarios por rol, en una sola consulta. Los roles sin usuarios no aparecen. */
+    @Query("select u.role as role, count(u) as total from User u group by u.role")
+    List<RoleCount> countByRole();
+
+    interface RoleCount {
+        String getRole();
+
+        long getTotal();
+    }
 }

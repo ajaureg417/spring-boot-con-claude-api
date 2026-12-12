@@ -88,6 +88,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         refreshTokenRepository.revokeAllByUser(user);
     }
 
+    @Override
+    @Transactional
+    public void revokeAllByRole(String role) {
+        refreshTokenRepository.revokeAllByRole(role);
+    }
+
     // Todos los días a las 03:00 borra los tokens vencidos.
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional

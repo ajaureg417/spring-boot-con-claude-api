@@ -19,7 +19,7 @@ Rutas: `app/` = `src/main/java/com/andres/course/claude/springboot/springapi/app
   - Nota: el DDL no se revisó en seco. DevTools reinició el backend encendido al compilar y aplicó el esquema a la base local (solo a ella); se revisó después en el log y en `pg_constraint`. La revisión en seco se repite en M-04.
   - Commit: "Guarda los roles en la base de datos"
 
-- [ ] **M-02** CRUD de roles
+- [x] **M-02** CRUD de roles
   - Depende de: M-01
   - Cubre: RF-13-05, RF-13-06, RF-13-09, RNF-13-03
   - Archivos: `app/dto/RoleDto.java`, `app/mappers/RoleMapper.java`, `app/services/{RoleService,RoleServiceImpl}.java`, `app/controllers/RoleController.java`, `app/config/SecurityConfig.java`, `app/services/RefreshTokenService*.java`, `test/controllers/RoleControllerTest.java`, `test/services/RoleServiceImplTest.java`

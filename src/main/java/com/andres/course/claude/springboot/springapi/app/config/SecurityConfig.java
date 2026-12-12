@@ -79,8 +79,8 @@ public class SecurityConfig {
                         // Facturas: USER y ADMIN leen; solo ADMIN crea, edita y borra
                         .requestMatchers(HttpMethod.GET, "/api/invoices/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/api/invoices/**").hasRole("ADMIN")
-                        // Usuarios: solo ADMIN
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        // Usuarios y roles: solo ADMIN
+                        .requestMatchers("/api/users/**", "/api/roles/**").hasRole("ADMIN")
                         // Todo lo demás (p. ej. /api/auth/me) requiere sesión
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);

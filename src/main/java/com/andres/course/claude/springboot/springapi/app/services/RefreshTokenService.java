@@ -25,6 +25,9 @@ public interface RefreshTokenService {
     /** Revoca todos los tokens vigentes del usuario. */
     void revokeAll(User user);
 
+    /** Revoca los tokens vigentes de todos los usuarios con ese rol. */
+    void revokeAllByRole(String role);
+
     /** Usuario dueño del token rotado y el nuevo refresh token en claro. */
     record Rotation(User user, String refreshToken) {
     }

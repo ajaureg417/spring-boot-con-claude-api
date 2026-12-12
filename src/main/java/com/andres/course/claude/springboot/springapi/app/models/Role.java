@@ -72,6 +72,11 @@ public class Role {
         this.updatedAt = LocalDateTime.now();
     }
 
+    /** Copia de los permisos efectivos. ADMIN los tiene todos por código: uno nuevo no puede dejarlo sin acceso. */
+    public Set<Permission> getGrantedPermissions() {
+        return ADMIN.equals(name) ? EnumSet.allOf(Permission.class) : Permission.withImplied(permissions);
+    }
+
     public Long getId() {
         return id;
     }
