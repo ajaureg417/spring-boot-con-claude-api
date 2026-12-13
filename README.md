@@ -65,7 +65,19 @@ Proyecto del curso de Spring Boot con Claude Code.
 
    - La URL debe empezar con `jdbc:` (Supabase también muestra la forma `postgresql://…`, que Spring no acepta).
    - **Session pooler** (puerto 5432) y no la conexión directa, que en el plan gratuito solo funciona por IPv6, ni el **Transaction pooler** (puerto 6543), que no soporta bien las sentencias preparadas de Hibernate.
-   - El primer arranque contra la base vacía crea las tablas, carga los 20 clientes de `data.sql` y el administrador del `.env`, igual que en local.
+   - El primer arranque contra la base vacía crea las tablas, carga los 20 clientes de `data.sql` y el administrador del `.env`, igual que en local. Debe ser sin el perfil `prod`, que nunca crea tablas.
+   - **Justo después, activa la seguridad por filas (RLS)** en el SQL Editor de Supabase. Hibernate crea las tablas sin ella, y la API pública de Supabase podría exponerlas, incluida `users`. La aplicación no se ve afectada, porque se conecta como dueña de las tablas:
+
+     ```sql
+     do $$
+     declare t record;
+     begin
+       for t in select tablename from pg_tables where schemaname = 'public' loop
+         execute format('alter table public.%I enable row level security', t.tablename);
+       end loop;
+     end $$;
+     ```
+
    - `ApplicationTests` (`./mvnw test`) se conecta a la base del `.env`: con Supabase, los tests también la usan (solo leen y el seed no se repite).
 
 3. Levanta PostgreSQL (si no lo tienes instalado, con Docker):
@@ -170,7 +182,7 @@ El frontend (`npm run dev`) funciona igual: su proxy reenvía `/api` a `localhos
 
 ### Render (preparado)
 
-[`render.yaml`](render.yaml) es el blueprint del servicio: Docker, plan gratis, región `oregon` (la misma de AWS que el pooler de Supabase), health check en `/actuator/health` y despliegue con cada push a `main`. La base sigue en **Supabase**. Al crear el blueprint (New → Blueprint), Render pide `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, y genera `JWT_SECRET`.
+[`render.yaml`](render.yaml) es el blueprint del servicio: Docker, plan gratis, región `ohio` (la misma de AWS que la base de Supabase, `us-east-2`), health check en `/actuator/health` y despliegue con cada push a `main`. La base sigue en **Supabase**. Al crear el blueprint (New → Blueprint), Render pide `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, y genera `JWT_SECRET`.
 
 - La instancia gratis se duerme tras 15 minutos sin tráfico; la primera petición después tarda mientras arranca.
 - Con `ddl-auto=validate`, un cambio de esquema exige aplicar su migración **antes** de desplegar. La de los roles está en [`specs/13-roles/migration.sql`](specs/13-roles/migration.sql): es idempotente y la versión anterior funciona con ella aplicada.

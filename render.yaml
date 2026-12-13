@@ -6,11 +6,11 @@
 # en el panel al crear el servicio (y solo esa vez; después se editan en Environment).
 services:
   - type: web
-    name: cartera-api # define la URL: https://cartera-api.onrender.com (si el nombre está libre)
+    name: padron-api-ajaureg417 # define la URL: https://padron-api-ajaureg417.onrender.com (si el nombre está libre)
     runtime: docker # construye con el Dockerfile de la raíz
     dockerfilePath: ./Dockerfile
     plan: free # 0,1 CPU y 512 MB; se duerme tras 15 min sin tráfico
-    region: oregon # la misma región de AWS que el pooler de Supabase (us-west-2): menos latencia
+    region: ohio # la misma región de AWS que la base de Supabase (us-east-2): menos latencia
     branch: main
     autoDeployTrigger: commit # despliega con cada push a main
     healthCheckPath: /actuator/health

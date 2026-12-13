@@ -93,4 +93,4 @@ del backend no cambia: sin CORS, `SameSite=Strict` y CSRF por cookie.
 
 ## Preguntas abiertas
 
-- La URL final del backend en Render depende del nombre libre del servicio; `vercel.json` usa la del blueprint (`cartera-api.onrender.com`) y se confirma al desplegar.
+- La URL final del backend en Render depende del nombre libre del servicio; `vercel.json` usa la del blueprint (`padron-api-ajaureg417.onrender.com`) y se confirma al desplegar.
